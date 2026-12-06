@@ -164,11 +164,23 @@ def ui():
 
 @app.get("/_debug")
 def _debug():
-    import os, traceback
+    import os, sqlite3
+    out = {"db_path": os.environ.get("DB_PATH"), "database_url": os.environ.get("DATABASE_URL"), "vercel": os.environ.get("VERCEL"), "cwd": os.getcwd()}
+    for label, path in [("tmp_file", "/tmp/_wtest.txt"), ("cwd_file", "_wtest.txt")]:
+        try:
+            with open(path, "w") as f:
+                f.write("x")
+            out[label] = "writable"
+        except Exception as e:
+            out[label] = repr(e)
     try:
-        with _connect() as conn:
-            _ensure(conn)
-            n = conn.execute("SELECT COUNT(*) FROM members").fetchone()[0]
-        return {"ok": True, "db_path": os.environ.get("DB_PATH"), "count": n}
+        conn = sqlite3.connect("/tmp/app.db")
+        conn.execute("CREATE TABLE IF NOT EXISTS _t (id INTEGER PRIMARY KEY, v TEXT)")
+        conn.execute("INSERT OR IGNORE INTO _t (id, v) VALUES (1, 'hi')")
+        conn.commit()
+        n = conn.execute("SELECT COUNT(*) FROM _t").fetchone()[0]
+        conn.close()
+        out["sqlite_tmp"] = f"ok count={n}"
     except Exception as e:
-        return {"ok": False, "db_path": os.environ.get("DB_PATH"), "error": repr(e), "trace": traceback.format_exc()}
+        out["sqlite_tmp"] = repr(e)
+    return out
