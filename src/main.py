@@ -30,7 +30,7 @@ SEED = [("Arif Hossain", 28, "muscle_gain", "intermediate", "monthly", 3),
 
 
 def _connect():
-    conn = sqlite3.connect(os.environ.get("DB_PATH", "app.db"))
+    conn = sqlite3.connect(os.environ.get("DB_PATH", "/tmp/app.db"))
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -160,27 +160,3 @@ def pay_fee(member_id: int):
 @app.get("/ui")
 def ui():
     return FileResponse(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"))
-
-
-@app.get("/_debug")
-def _debug():
-    import os, sqlite3
-    out = {"db_path": os.environ.get("DB_PATH"), "database_url": os.environ.get("DATABASE_URL"), "vercel": os.environ.get("VERCEL"), "cwd": os.getcwd()}
-    for label, path in [("tmp_file", "/tmp/_wtest.txt"), ("cwd_file", "_wtest.txt")]:
-        try:
-            with open(path, "w") as f:
-                f.write("x")
-            out[label] = "writable"
-        except Exception as e:
-            out[label] = repr(e)
-    try:
-        conn = sqlite3.connect("/tmp/app.db")
-        conn.execute("CREATE TABLE IF NOT EXISTS _t (id INTEGER PRIMARY KEY, v TEXT)")
-        conn.execute("INSERT OR IGNORE INTO _t (id, v) VALUES (1, 'hi')")
-        conn.commit()
-        n = conn.execute("SELECT COUNT(*) FROM _t").fetchone()[0]
-        conn.close()
-        out["sqlite_tmp"] = f"ok count={n}"
-    except Exception as e:
-        out["sqlite_tmp"] = repr(e)
-    return out
