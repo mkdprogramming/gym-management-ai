@@ -160,3 +160,15 @@ def pay_fee(member_id: int):
 @app.get("/ui")
 def ui():
     return FileResponse(os.path.join(os.path.dirname(__file__), "..", "static", "index.html"))
+
+
+@app.get("/_debug")
+def _debug():
+    import os, traceback
+    try:
+        with _connect() as conn:
+            _ensure(conn)
+            n = conn.execute("SELECT COUNT(*) FROM members").fetchone()[0]
+        return {"ok": True, "db_path": os.environ.get("DB_PATH"), "count": n}
+    except Exception as e:
+        return {"ok": False, "db_path": os.environ.get("DB_PATH"), "error": repr(e), "trace": traceback.format_exc()}
